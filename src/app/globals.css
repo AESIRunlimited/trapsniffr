@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #040404;
+  --color-surface: #0d0e12;
+  --color-edge: #1e222d;
+  --color-low: #00ff94;
+  --color-moderate: #00e5ff;
+  --color-high: #ffb800;
+  --color-critical: #ff2a6d;
+  --color-ink: #e8ecf4;
+  --color-dim: #8b93a7;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(0, 229, 255, 0.25);
+}
+
+.ts-glow {
+  text-shadow: 0 0 18px currentColor;
+}
+
+.ts-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-edge);
+  border-radius: 0.75rem;
+}
+
+.ts-input {
+  background: var(--color-surface);
+  border: 1px solid var(--color-edge);
+  color: var(--color-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ts-input:focus {
+  outline: none;
+  border-color: #00e5ff;
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.4), 0 0 24px rgba(0, 229, 255, 0.12);
+}
+
+.ts-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ts-scroll::-webkit-scrollbar-thumb {
+  background: #1e222d;
+  border-radius: 4px;
+}
+
+@keyframes ts-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.35); }
+  70% { box-shadow: 0 0 0 10px rgba(0, 229, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+}
+
+.ts-running {
+  animation: ts-pulse-ring 1.6s ease-out infinite;
+}
+
+@keyframes ts-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ts-fade-up {
+  animation: ts-fade-up 300ms ease-out both;
+}
+
+@keyframes ts-tagline-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ts-tagline {
+  animation: ts-tagline-in 400ms ease-out both;
+}
