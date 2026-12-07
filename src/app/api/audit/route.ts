@@ -99,8 +99,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const chain = validation.chain;
   const key = cacheKey(chain.id, validation.normalized);
 
-  const cached = getCachedScan<AuditResponse>(key);
-  const quota = quotaSnapshot(sessionId, entitlement);
+  const cached = await getCachedScan<AuditResponse>(key);
+  const quota = await quotaSnapshot(sessionId, entitlement);
 
   if (cached) {
     const res = NextResponse.json({ ...cached, cached: true, quota: serializeQuota(quota) });
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return res;
   }
 
-  const consumption = consumeScan(sessionId, entitlement);
+  const consumption = await consumeScan(sessionId, entitlement);
   if (!consumption.allowed) {
     return errorResponse(
       {
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         code: "quota_exceeded",
         error:
           "Daily free scan limit reached (10 fresh scans per UTC day). View a recent cached scan, buy a Scan Boost Pack, or upgrade to TrapSniffr Pro for unlimited scans.",
-        quota: serializeQuota(quotaSnapshot(sessionId, entitlement)),
+        quota: serializeQuota(await quotaSnapshot(sessionId, entitlement)),
       },
       429,
       sessionId,
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       assessment,
       summary,
       stages: stagesWithSummary,
-      quota: serializeQuota(quotaSnapshot(sessionId, entitlement)),
+      quota: serializeQuota(await quotaSnapshot(sessionId, entitlement)),
       generatedAt: Date.now(),
     };
 

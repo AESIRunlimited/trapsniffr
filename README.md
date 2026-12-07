@@ -41,6 +41,7 @@ Open http://localhost:3000, paste a token address, hit **SNIFF TOKEN**.
 | `STRIPE_PRICE_PRO_MONTHLY` / `STRIPE_PRICE_PRO_ANNUAL` / `STRIPE_PRICE_SCAN_PACK_100` | for checkout | Stripe price IDs |
 | `ENTITLEMENT_SECRET` | recommended | HMAC key for signed entitlement tokens (falls back to `STRIPE_SECRET_KEY`, then an ephemeral boot secret) |
 | `NEXT_PUBLIC_SITE_URL` | no | Success/cancel URL base for Stripe checkout |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | recommended for Vercel | Backs quota, scan cache and webhook fulfillment with Redis; without them the app uses per-instance in-memory state |
 
 ## Architecture
 
@@ -79,7 +80,22 @@ src/
 
 ## Deployment Notes
 
-- Quota, cache, and webhook fulfillment records are in-process (Map-based) with TTL pruning. For multi-instance production deployments, back `src/lib/entitlements.ts` with Redis or a database — the module's function surface is the integration point.
+### Vercel (recommended)
+
+1. Import the repo, framework preset **Next.js** — no build config needed.
+2. Set all environment variables from the table above in **Project → Settings → Environment Variables**.
+3. Create a free **Upstash Redis** database (Console → Redis → REST API credentials) and set `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`. This moves quota counters, the 90s scan cache, and webhook fulfillment records into Redis — required on serverless/multi-instance since in-memory state is per-lambda. All Redis access uses the REST API with atomic Lua scripts; if Redis is unreachable the app degrades to in-memory state instead of failing.
+4. Add the Stripe webhook endpoint for `https://your-domain/api/webhooks/stripe` (`checkout.session.completed`).
+
+### Self-hosted (single instance)
+
+- `npm run build && npm start` behind a reverse proxy. In-memory state is sufficient for one warm instance; still set the Upstash variables if you plan to scale horizontally.
+
+### State model
+
+- Session quota: Redis key `tsn:sess:{sessionId}` (400-day TTL), mutated atomically by Lua scripts so concurrent requests cannot double-spend scans or credits.
+- Scan cache: `tsn:cache:{chain}:{address}` (90s TTL — cached views never consume quota).
+- Webhook fulfillment: `tsn:fulfill:{checkoutSessionId}` (30-day TTL), written by the verified webhook and exchanged for a signed entitlement at `/api/entitlements`.
 - All AI traffic stays server-side; `OPENROUTER_API_KEY` is never sent to the client and no `NEXT_PUBLIC_*` variable carries secrets.
 - Stripe webhook endpoint: `POST /api/webhooks/stripe` (needs `checkout.session.completed`).
 

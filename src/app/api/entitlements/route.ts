@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import {
-  buildEntitlement,
+  grantPlan,
   newSessionId,
   signEntitlement,
-  storeSessionCredits,
-  storeSessionPro,
   takeFulfillment,
 } from "@/lib/entitlements";
 import type { PlanId } from "@/lib/types";
@@ -35,7 +33,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const fulfillment = takeFulfillment(sessionId);
+  const fulfillment = await takeFulfillment(sessionId);
   let sid = req.cookies.get("ts_sid")?.value ?? "";
   if (!/^[0-9a-fA-F-]{8,64}$/.test(sid)) {
     sid = fulfillment ? newSessionId() : sid;
@@ -68,9 +66,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       session.customer_details?.email ??
       (typeof session.customer_email === "string" ? session.customer_email : fulfillment?.email ?? null);
 
-    const entitlement = buildEntitlement(sid, plan, email);
-    if (entitlement.proUntil) storeSessionPro(sid, entitlement.proUntil);
-    if (entitlement.credits > 0) storeSessionCredits(sid, entitlement.credits);
+    const entitlement = await grantPlan(sid, plan, email);
 
     const token = signEntitlement(entitlement);
     const res = NextResponse.json({

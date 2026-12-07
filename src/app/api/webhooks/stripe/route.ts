@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import {
-  buildEntitlement,
+  grantPlan,
   recordFulfillment,
-  signEntitlement,
-  storeSessionCredits,
-  storeSessionPro,
 } from "@/lib/entitlements";
 import type { PlanId } from "@/lib/types";
 
@@ -53,7 +50,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       session.customer_details?.email ??
       (typeof session.customer_email === "string" ? session.customer_email : null);
 
-    recordFulfillment(session.id, {
+    await recordFulfillment(session.id, {
       plan,
       email,
       customerId: typeof session.customer === "string" ? session.customer : null,
@@ -63,9 +60,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     });
 
     if (tsSessionId && /^[0-9a-fA-F-]{8,64}$/.test(tsSessionId)) {
-      const entitlement = buildEntitlement(tsSessionId, plan, email);
-      if (entitlement.proUntil) storeSessionPro(tsSessionId, entitlement.proUntil);
-      if (entitlement.credits > 0) storeSessionCredits(tsSessionId, entitlement.credits);
+      await grantPlan(tsSessionId, plan, email);
     }
   }
 
